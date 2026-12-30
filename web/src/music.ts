@@ -18,6 +18,7 @@ export type PartOptions = {
   roots?: readonly number[]
   meter?: MeterFeel
   pos?: { x: number; y: number }
+  fillEvery?: number
 }
 
 const DEFAULT_KEY = 'A'
@@ -329,6 +330,7 @@ export function partFor(r: Reading, scale: string, opts: PartOptions = {}): stri
   const roots = opts.roots ?? DEFAULT_ROOTS
   const rootsStr = `<${roots.join(' ')}>`
   const meter: MeterFeel = opts.meter ?? r.brief?.meter_feel ?? '4/4_straight'
+  const fillEvery = opts.fillEvery ?? 4
   const hit = hits[Math.abs(Math.floor(r.pixels.hue || 0)) % hits.length] ?? hits[0] ?? 0
   const e = clamp(r.energy - 1, 0, 4)
   // Ordered photos play straight, chaotic ones syncopated.
@@ -360,12 +362,12 @@ export function partFor(r: Reading, scale: string, opts: PartOptions = {}): stri
 
   switch (r.role) {
     case 'kick': {
-      const fill = e >= 3 ? '.every(4, x => x.ply(2))' : ''
+      const fill = e >= 3 ? `.every(${fillEvery}, x => x.ply(2))` : ''
       return `s("${inst}").n(${hit}).struct("${R(rhythmFor('kick', e, synco, meter))}")${fill}${grit}${panChain}.gain(1)`
     }
     case 'percussion': {
       const vel = meter === '3/4' || meter === '6/8' ? '[1 .6 .75]*4' : meter === '7/8' ? '[1 .6 .8 .6 .85 .6 .75]*2' : '[1 .6 .8 .6]*4'
-      const fill = e >= 2 ? '.every(4, x => x.fast(2))' : ''
+      const fill = e >= 2 ? `.every(${fillEvery}, x => x.fast(2))` : ''
       const ghost = e >= 3 || g.order === 'chaotic' ? '.sometimesBy(0.2, x => x.gain(0.45))' : ''
       return `s("${inst}").n(${hit}).struct("${R(rhythmFor('percussion', e, synco, meter))}").velocity("${vel}")${swing}${fill}${ghost}${grit}.room(${Math.round((room / 2) * 100) / 100})${panChain}.gain(0.7)`
     }
@@ -380,7 +382,7 @@ export function partFor(r: Reading, scale: string, opts: PartOptions = {}): stri
     case 'melody': {
       // .add sits on the pattern, after n() closes. A harmony inside the quotes is not valid Strudel.
       const clip = still ? '' : '.clip(0.6)'
-      const phrase = e >= 1 ? (g.gesture === 'falling' ? '.every(4, x => x.rev())' : '.every(4, x => x.add(2))') : ''
+      const phrase = e >= 1 ? (g.gesture === 'falling' ? `.every(${fillEvery}, x => x.rev())` : `.every(${fillEvery}, x => x.add(2))`) : ''
       return `n("${notes(melodySteps(r, e, meter))}")${voices}${clip}.scale("${at('melody')}").s("${inst}").velocity("[1 .78 .9 .72]*2").lpf(${lpf})${swing}${phrase}${swell}${grit}.room(${room})${delayChain}${panChain}.gain(${g.focus === 'one' ? 0.75 : 0.6})`
     }
     case 'texture': {
@@ -453,7 +455,7 @@ export function mixFor(cards: PlayingCard[]) {
 
   const parts = cards.map((c) => {
     const group = byRole.get(c.reading.role)!
-    let code = partFor(c.reading, scale, { key, roots, meter, pos: c.pos })
+    let code = partFor(c.reading, scale, { key, roots, meter, pos: c.pos, fillEvery: group.length > 1 ? 2 : 4 })
     if (group.length > 1) {
       const i = group.indexOf(c)
       const slots = group.flatMap((_, j) => (j === i ? ['1', '1'] : ['0', '0']))
