@@ -319,3 +319,110 @@ test("music.ts supports swing, 7/8 tala, rain ambient cue, and legacy cards with
   assert.equal(panFromPos({ x: 460, y: 0 }), 0.85);
   assert.deepEqual(pickProgression("calm", "jazz_urban"), [1, 4, 0, 5]);
 });
+
+test("review regressions: double:harmonic:major, 6/8 CPM, ghost-note order, crowd tie-break, alternating fills, Houston EXIF", () => {
+  // 1. double:harmonic is normalized to Strudel-recognized double:harmonic:major
+  const dhMix = mixFor([
+    {
+      id: "dh",
+      reading: makeReading({
+        role: "melody",
+        mood: "tense",
+        brief: {
+          setting: "street",
+          cultural_region: "south_asian",
+          musical_tradition: "Tense raga",
+          emotion_primary: "tense",
+          time_of_day: "night",
+          weather: "clear",
+          suggested_scale: "double:harmonic",
+          meter_feel: "4/4_straight",
+          energy_level: 3,
+          space_depth: "room",
+          ambient_cue: "none",
+        },
+      }),
+    },
+  ]);
+  assert.ok(dhMix.code.includes(":double:harmonic:major"));
+
+  // 2. 6/8 CPM uses 2 dotted-quarter beats per bar (128 BPM -> 64 CPM)
+  const sixEight = mixFor([
+    {
+      id: "h1",
+      reading: makeReading({
+        role: "percussion",
+        energy: 5,
+        brief: {
+          setting: "festival",
+          cultural_region: "south_asian",
+          musical_tradition: "Holi dhol",
+          emotion_primary: "euphoric",
+          time_of_day: "day",
+          weather: "clear",
+          suggested_scale: "mixolydian",
+          meter_feel: "6/8",
+          energy_level: 5,
+          space_depth: "wide",
+          ambient_cue: "crowd",
+        },
+      }),
+    },
+  ]);
+  assert.ok(sixEight.code.includes(".cpm(64)"), `Expected .cpm(64), got:\n${sixEight.code}`);
+
+  // 3. Percussion ghost-note attenuation runs AFTER base .gain(0.7)
+  const gainIdx = sixEight.code.indexOf(".gain(0.7)");
+  const ghostIdx = sixEight.code.indexOf(".sometimesBy(0.2, x => x.gain(0.35))");
+  assert.ok(gainIdx > 0 && ghostIdx > gainIdx);
+
+  // 4. Silent crowd cue does not suppress rain when tied, and alternating same-role cards use .every(2, ...)
+  const tiedMix = mixFor([
+    {
+      id: "p1",
+      reading: makeReading({
+        role: "percussion",
+        energy: 5,
+        brief: {
+          setting: "festival",
+          cultural_region: "south_asian",
+          musical_tradition: "Holi dhol",
+          emotion_primary: "euphoric",
+          time_of_day: "day",
+          weather: "clear",
+          suggested_scale: "mixolydian",
+          meter_feel: "6/8",
+          energy_level: 5,
+          space_depth: "wide",
+          ambient_cue: "crowd",
+        },
+      }),
+    },
+    {
+      id: "p2",
+      reading: makeReading({
+        role: "percussion",
+        energy: 3,
+        brief: {
+          setting: "indoor",
+          cultural_region: "ambient_cinematic",
+          musical_tradition: "Rain",
+          emotion_primary: "solitary",
+          time_of_day: "day",
+          weather: "rain",
+          suggested_scale: "dorian",
+          meter_feel: "4/4_straight",
+          energy_level: 3,
+          space_depth: "room",
+          ambient_cue: "rain",
+        },
+      }),
+    },
+  ]);
+  assert.ok(tiedMix.code.includes('s("gm_fx_rain")'));
+  assert.ok(tiedMix.code.includes(".every(2, x => x.fast(2))"));
+
+  // 5. Houston (29.76N, -95.37W) maps to global, not latin_caribbean
+  assert.equal(regionFromCoords(29.76, -95.37), "global");
+  assert.equal(regionFromCoords(19.43, -99.13), "latin_caribbean");
+});

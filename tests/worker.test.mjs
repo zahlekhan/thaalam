@@ -140,6 +140,11 @@ test("askDeepSeekBrief caches Musical Brief by photo hash in R2", async () => {
   assert.equal(second.cached, true);
   assert.deepEqual(second.brief, first.brief);
   assert.equal(calls, 1);
+
+  // Changing DEEPSEEK_MODEL invalidates the cache key.
+  const third = await askDeepSeekBrief(buf, "CQgHBg==", null, { ...env, DEEPSEEK_MODEL: "deepseek-v3" }, mockFetch);
+  assert.equal(third.cached, false);
+  assert.equal(calls, 2);
 });
 
 test("askDeepSeekBrief cleanly falls back on DeepSeek HTTP error", async () => {
