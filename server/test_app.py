@@ -109,6 +109,23 @@ class MusicalBriefTests(unittest.TestCase):
                 self.assertEqual(b1, b2)
                 self.assertEqual(mock_post.call_count, 1)
 
+    def test_vegaml_never_calls_deepseek(self):
+        import io
+        from PIL import Image
+
+        buf = io.BytesIO()
+        Image.new("RGB", (16, 16), (255, 0, 0)).save(buf, "JPEG")
+        fake_answers = {"mood": {"choice": "calm", "prob": 0.9, "unsure": False}}
+        with (
+            patch.object(server_app, "available", return_value=["vegaml"]),
+            patch.object(server_app, "ask_vegaml", return_value=dict(fake_answers)),
+            patch.object(server_app, "ask_deepseek_brief") as mock_brief,
+        ):
+            res = server_app.read_photo(buf.getvalue(), "vegaml")
+            self.assertEqual(res["model"], "vegaml")
+            self.assertNotIn("brief", res)
+            mock_brief.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

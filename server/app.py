@@ -446,9 +446,11 @@ def read_photo(data: bytes, model: str, exif_hint: dict | None = None) -> dict:
     if safety and safety["choice"] == "flagged":
         log.warning("analyze rejected: safety flagged, %d bytes", len(data))
         raise HTTPException(422, "That photo isn't allowed — no nudity or profanity.")
-    brief_buf = io.BytesIO()
-    img.save(brief_buf, "JPEG", quality=85)
-    brief, brief_cached = ask_deepseek_brief(brief_buf.getvalue(), exif_hint)
+    brief, brief_cached = (None, False)
+    if model != "vegaml":
+        brief_buf = io.BytesIO()
+        img.save(brief_buf, "JPEG", quality=85)
+        brief, brief_cached = ask_deepseek_brief(brief_buf.getvalue(), exif_hint)
     ms = round((time.time() - started) * 1000)
     log.info(
         "analyze model=%s bytes=%d ms=%d brief=%s cached=%s %s",
