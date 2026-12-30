@@ -472,7 +472,7 @@ export function mixFor(cards: PlayingCard[]) {
     parts.push(`  n("0").scale("${key}3:${scale}").s("${ambientSound}").slow(4).room(0.7).gain(0.12)`)
   }
 
-  const beatsPerBar = meter === '3/4' ? 3 : meter === '7/8' ? 3.5 : 4
+  const beatsPerBar = meter === '6/8' ? 2 : meter === '3/4' ? 3 : meter === '7/8' ? 3.5 : 4
   const cpm = Math.round((bpm / beatsPerBar) * 100) / 100
   const code = `stack(\n${parts.join(',\n')}\n).cpm(${cpm})`
   return { code, bpm, scale: `${key} ${scale.replace(/:/g, ' ')}`, mood, meter, region }
