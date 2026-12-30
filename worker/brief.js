@@ -42,7 +42,7 @@ const BRIEF_SCALES = new Set([
   "phrygian",
   "lydian",
   "mixolydian",
-  "double:harmonic",
+  "double:harmonic:major",
   "harmonic:minor",
   "hirajoshi",
   "in-sen",
@@ -66,7 +66,7 @@ Allowed values:
 - emotion_secondary: same enum or null
 - time_of_day: dawn | day | golden | night
 - weather: clear | rain | fog | wind | snow | hot | unknown
-- suggested_scale: major | minor | major:pentatonic | minor:pentatonic | dorian | phrygian | lydian | mixolydian | double:harmonic | harmonic:minor | hirajoshi | in-sen | pelog | blues | flamenco | persian
+- suggested_scale: major | minor | major:pentatonic | minor:pentatonic | dorian | phrygian | lydian | mixolydian | double:harmonic:major | harmonic:minor | hirajoshi | in-sen | pelog | blues | flamenco | persian
 - meter_feel: 4/4_straight | 4/4_swung | 3/4 | 6/8 | 7/8
 - energy_level: integer 1..5
 - space_depth: intimate | room | wide | cathedral

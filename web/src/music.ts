@@ -38,7 +38,7 @@ const ALLOWED_SCALES = new Set([
   'phrygian',
   'lydian',
   'mixolydian',
-  'double:harmonic',
+  'double:harmonic:major',
   'harmonic:minor',
   'hirajoshi',
   'in-sen',
@@ -49,9 +49,9 @@ const ALLOWED_SCALES = new Set([
 ])
 
 const REGION_SCALE: Partial<Record<CulturalRegion, Partial<Record<Mood, string>>>> = {
-  south_asian: { festive: 'mixolydian', happy: 'lydian', calm: 'lydian', tense: 'double:harmonic', melancholy: 'dorian' },
+  south_asian: { festive: 'mixolydian', happy: 'lydian', calm: 'lydian', tense: 'double:harmonic:major', melancholy: 'dorian' },
   east_asian: { calm: 'hirajoshi', melancholy: 'in-sen', happy: 'major:pentatonic', festive: 'major:pentatonic', tense: 'pelog' },
-  middle_eastern: { tense: 'persian', festive: 'double:harmonic', melancholy: 'harmonic:minor', calm: 'phrygian', happy: 'phrygian' },
+  middle_eastern: { tense: 'persian', festive: 'double:harmonic:major', melancholy: 'harmonic:minor', calm: 'phrygian', happy: 'phrygian' },
   mediterranean: { happy: 'lydian', festive: 'flamenco', melancholy: 'harmonic:minor', tense: 'phrygian', calm: 'dorian' },
   latin_caribbean: { festive: 'mixolydian', happy: 'major', calm: 'dorian', melancholy: 'minor', tense: 'harmonic:minor' },
   african: { festive: 'mixolydian', happy: 'major:pentatonic', calm: 'dorian', melancholy: 'minor:pentatonic', tense: 'dorian' },
@@ -424,8 +424,9 @@ export function mixFor(cards: PlayingCard[]) {
       regionVotes[region] = (regionVotes[region] ?? 0) + (r.brief ? 1.5 : 0.75)
     }
     if (r.brief) {
-      if (ALLOWED_SCALES.has(r.brief.suggested_scale)) {
-        scaleVotes[r.brief.suggested_scale] = (scaleVotes[r.brief.suggested_scale] ?? 0) + 1
+      const normalizedScale = r.brief.suggested_scale === 'double:harmonic' ? 'double:harmonic:major' : r.brief.suggested_scale
+      if (ALLOWED_SCALES.has(normalizedScale)) {
+        scaleVotes[normalizedScale] = (scaleVotes[normalizedScale] ?? 0) + 1
       }
       meterVotes[r.brief.meter_feel] = (meterVotes[r.brief.meter_feel] ?? 0) + 1
       emotionVotes[r.brief.emotion_primary] = (emotionVotes[r.brief.emotion_primary] ?? 0) + 1
