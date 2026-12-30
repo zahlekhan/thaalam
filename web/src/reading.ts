@@ -128,7 +128,7 @@ export function regionFromCoords(lat: number, lon: number): CulturalRegion {
   if (lat >= 12 && lat <= 42 && lon >= 34 && lon <= 66) return 'middle_eastern'
   if (lat >= 30 && lat <= 46 && lon >= -10 && lon <= 34) return 'mediterranean'
   if (lat >= 50 && lat <= 61 && lon >= -11 && lon <= 2) return 'celtic_folk'
-  if (lat >= -56 && lat <= 32 && lon >= -118 && lon <= -34) return 'latin_caribbean'
+  if (lat >= -56 && lat <= 24 && lon >= -118 && lon <= -34) return 'latin_caribbean'
   if (lat >= -35 && lat <= 18 && lon >= -18 && lon <= 52) return 'african'
   return 'global'
 }
