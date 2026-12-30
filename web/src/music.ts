@@ -432,7 +432,7 @@ export function mixFor(cards: PlayingCard[]) {
       }
       meterVotes[r.brief.meter_feel] = (meterVotes[r.brief.meter_feel] ?? 0) + 1
       emotionVotes[r.brief.emotion_primary] = (emotionVotes[r.brief.emotion_primary] ?? 0) + 1
-      if (r.brief.ambient_cue && r.brief.ambient_cue !== 'none') {
+      if (r.brief.ambient_cue && AMBIENT_SOUND[r.brief.ambient_cue]) {
         ambientVotes[r.brief.ambient_cue] = (ambientVotes[r.brief.ambient_cue] ?? 0) + 1
       }
     }
