@@ -154,10 +154,12 @@ def parse_exif_hint(raw: str | None) -> dict | None:
     return out or None
 
 
-def photo_hash(jpeg_bytes: bytes, exif_hint: dict | None = None) -> str:
+def photo_hash(jpeg_bytes: bytes, exif_hint: dict | None = None, model_tag: str = "") -> str:
     h = hashlib.sha256(jpeg_bytes)
     if exif_hint:
         h.update(json.dumps(exif_hint, sort_keys=True, separators=(",", ":")).encode())
+    if model_tag:
+        h.update(model_tag.encode())
     return h.hexdigest()
 
 
@@ -165,12 +167,12 @@ def ask_deepseek_brief(jpeg_bytes: bytes, exif_hint: dict | None = None) -> tupl
     key = os.environ.get("DEEPSEEK_API_KEY")
     if not key:
         return None, False
-    digest = photo_hash(jpeg_bytes, exif_hint)
+    base_url = os.environ.get("DEEPSEEK_BASE_URL", DEFAULT_DEEPSEEK_BASE_URL).rstrip("/")
+    model = os.environ.get("DEEPSEEK_MODEL", DEFAULT_DEEPSEEK_MODEL)
+    digest = photo_hash(jpeg_bytes, exif_hint, f"{base_url}#{model}")
     if digest in _BRIEF_CACHE:
         return _BRIEF_CACHE[digest], True
 
-    base_url = os.environ.get("DEEPSEEK_BASE_URL", DEFAULT_DEEPSEEK_BASE_URL).rstrip("/")
-    model = os.environ.get("DEEPSEEK_MODEL", DEFAULT_DEEPSEEK_MODEL)
     b64 = base64.b64encode(jpeg_bytes).decode()
     user_text = (
         f"Analyze this photo and return the Musical Brief JSON. Coarse EXIF hints (privacy-safe): {json.dumps(exif_hint)}"

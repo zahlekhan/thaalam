@@ -126,9 +126,12 @@ export function parseExifHint(raw) {
   }
 }
 
-export async function photoHash(buf, exifHint) {
+export async function photoHash(buf, exifHint, modelTag = "") {
   const bytes = new Uint8Array(buf);
-  const suffix = exifHint ? new TextEncoder().encode(JSON.stringify(exifHint)) : new Uint8Array(0);
+  const meta = [];
+  if (exifHint) meta.push(JSON.stringify(exifHint));
+  if (modelTag) meta.push(modelTag);
+  const suffix = meta.length ? new TextEncoder().encode(meta.join("|")) : new Uint8Array(0);
   const combined = new Uint8Array(bytes.length + suffix.length);
   combined.set(bytes, 0);
   combined.set(suffix, bytes.length);
@@ -138,7 +141,9 @@ export async function photoHash(buf, exifHint) {
 
 export async function askDeepSeekBrief(buf, b64, exifHint, env, fetchImpl = fetch) {
   if (!env?.DEEPSEEK_API_KEY) return { brief: null, cached: false };
-  const hash = await photoHash(buf, exifHint);
+  const baseUrl = (env.DEEPSEEK_BASE_URL || DEFAULT_DEEPSEEK_BASE_URL).replace(/\/$/, "");
+  const model = env.DEEPSEEK_MODEL || DEFAULT_DEEPSEEK_MODEL;
+  const hash = await photoHash(buf, exifHint, `${baseUrl}#${model}`);
   const cacheKey = `briefs/${hash}.json`;
 
   if (env.PHOTOS?.get) {
@@ -153,8 +158,6 @@ export async function askDeepSeekBrief(buf, b64, exifHint, env, fetchImpl = fetc
     }
   }
 
-  const baseUrl = (env.DEEPSEEK_BASE_URL || DEFAULT_DEEPSEEK_BASE_URL).replace(/\/$/, "");
-  const model = env.DEEPSEEK_MODEL || DEFAULT_DEEPSEEK_MODEL;
   const userText = exifHint
     ? `Analyze this photo and return the Musical Brief JSON. Coarse EXIF hints (privacy-safe): ${JSON.stringify(exifHint)}`
     : "Analyze this photo and return the Musical Brief JSON.";
