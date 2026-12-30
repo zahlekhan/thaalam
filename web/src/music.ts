@@ -368,8 +368,8 @@ export function partFor(r: Reading, scale: string, opts: PartOptions = {}): stri
     case 'percussion': {
       const vel = meter === '3/4' || meter === '6/8' ? '[1 .6 .75]*4' : meter === '7/8' ? '[1 .6 .8 .6 .85 .6 .75]*2' : '[1 .6 .8 .6]*4'
       const fill = e >= 2 ? `.every(${fillEvery}, x => x.fast(2))` : ''
-      const ghost = e >= 3 || g.order === 'chaotic' ? '.sometimesBy(0.2, x => x.gain(0.45))' : ''
-      return `s("${inst}").n(${hit}).struct("${R(rhythmFor('percussion', e, synco, meter))}").velocity("${vel}")${swing}${fill}${ghost}${grit}.room(${Math.round((room / 2) * 100) / 100})${panChain}.gain(0.7)`
+      const ghost = e >= 3 || g.order === 'chaotic' ? '.sometimesBy(0.2, x => x.gain(0.35))' : ''
+      return `s("${inst}").n(${hit}).struct("${R(rhythmFor('percussion', e, synco, meter))}").velocity("${vel}")${swing}${fill}${grit}.room(${Math.round((room / 2) * 100) / 100})${panChain}.gain(0.7)${ghost}`
     }
     case 'bass':
       return `n("${rootsStr}").struct("${notes(rhythmFor('bass', e, synco, meter))}").scale("${at('bass')}").s("${inst}").lpf(${Math.min(lpf, 1800)})${swing}${grit}${panChain}.gain(0.9)`
