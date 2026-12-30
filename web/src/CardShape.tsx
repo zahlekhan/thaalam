@@ -35,10 +35,11 @@ export function describe(card: CardData) {
     return { title: 'Listening…', line: card.by ? `added by ${card.by}` : 'reading the photo', gist: '', label: 'Photo being read' }
   }
   const title = instrumentFor(reading).label
-  const mood = reading.guessed ? `${reading.mood}, a guess` : reading.mood
+  const feeling = reading.brief?.emotion_primary ?? reading.mood
+  const mood = reading.guessed ? `${feeling}, a guess` : feeling
   const line = [card.muted ? 'muted' : mood, card.by].filter(Boolean).join(' · ')
-  // The three gist words you can check by looking: how open, which way it moves, how the surface feels.
-  const gist = `${reading.gist.space} · ${reading.gist.gesture} · ${reading.gist.surface}`
+  // When a Musical Brief is present, show its tradition; otherwise the three visual gist words.
+  const gist = reading.brief?.musical_tradition || `${reading.gist.space} · ${reading.gist.gesture} · ${reading.gist.surface}`
   const label = `${title}, ${mood}, ${gist}, ${card.muted ? 'muted' : 'playing'}${card.by ? `, added by ${card.by}` : ''}`
   return { title, line, gist, label }
 }

@@ -4,6 +4,14 @@ Record each meaningful project change during the event, newest first. Update thi
 
 ## Event build log
 
+## 2026-12-30T23:07:55+05:30 — Musical Brief layer, EXIF preservation, regional instruments, and expressive Strudel
+
+- Changed: Added an optional `deepseek-flash` Musical Brief JSON layer in `worker/brief.js`, `worker/index.js`, and `server/app.py` (strictly schema-validated, cached by SHA-256 photo hash in R2 on Cloudflare and in memory locally, cleanly falling back to Jev-only readings when `DEEPSEEK_API_KEY` is unset or DeepSeek fails). Extracted privacy-safe coarse EXIF hints (`hour`, `time_of_day`, `coarse_region`, `hemisphere` — never raw GPS coordinates) before `shrink()` strips metadata in `web/src/reading.ts`, `web/src/App.tsx`, and `web/src/canvas.ts`. Created a region- and energy-tagged Strudel instrument catalog in `web/src/instruments.ts` (energetic South Asian festival photos like Holi pick dhol/tabla/shehnai instead of sitar; sitar is restricted to calm energy 1–2). Upgraded `web/src/music.ts`, `web/src/canvas.ts`, `web/src/CardShape.tsx`, and `web/public/samples/samples.json` with dynamic keys, regional scales/progressions, 3/4, 6/8, 7/8, and swung 4/4 meters, fills, velocity accents, LFO filter sweeps, wide-space delay, canvas-position stereo panning/depth, and ambient cues (`rain`, `surf`, `birds`, `crowd`). Added automated tests in `tests/worker.test.mjs`, `tests/music.test.ts`, and `server/test_app.py`.
+- Why: Photos were losing cultural, geographic, and emotional context (e.g., Holi crowds flattened to generic moods or meditative sitar) and compiling into a single fixed key/progression/meter.
+- Files: `worker/brief.js`, `worker/index.js`, `server/app.py`, `web/src/reading.ts`, `web/src/instruments.ts`, `web/src/music.ts`, `web/src/canvas.ts`, `web/src/App.tsx`, `web/src/CardShape.tsx`, `web/tsconfig.json`, `web/public/samples/samples.json`, `tests/worker.test.mjs`, `tests/music.test.ts`, `server/test_app.py`, `package.json`, `README.md`, `CHANGELOG.md`, `AI_USAGE.md`.
+- Validation: `npm test` (12/12 Node tests passing across `tests/worker.test.mjs` and `tests/music.test.ts`), `server/.venv/bin/python -m unittest -v server/test_app.py` (5/5 Python tests passing), `npm --prefix web run build` (`tsc -b && vite build` passing), `node --check worker/index.js worker/brief.js`, `python3 -m py_compile server/app.py`, and inspected generated Strudel output for all 6 sample photos.
+- Limitations: Not listened to by ear or tested against a live `DEEPSEEK_API_KEY` (mocked in tests); older cards without briefs or canvas positions fall back to Jev/pixel defaults.
+
 ## 2026-10-25T03:46:19+05:30 — Play test of the gist motifs
 
 - Changed: Nothing in code. Checked the gist-to-motif build from `757c5dd` and `15f36d2`.

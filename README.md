@@ -68,14 +68,14 @@ The app never asks for prose — it asks a fixed set of closed questions (mood, 
    python3 -m venv server/.venv-lite && server/.venv-lite/bin/pip install -r server/requirements.txt
    ```
    Optional: install `vegaml` into `server/.venv` to use the local model. `server/dev.sh` uses `.venv` when vegaml is installed there, otherwise `.venv-lite`.
-3. **Environment:** `TYPESAFE_API_KEY` (Jev) is required for Jev readings. Optional: `THAALAM_PROVIDER` (`jev` or `vegaml`, default model), `JEV_MODEL` (default `jev-latest`), `ALLOWED_ORIGINS` (CORS, default `*`), `VITE_API_URL` (frontend API base when the backend is on another origin). Never commit real keys.
+3. **Environment:** `TYPESAFE_API_KEY` (Jev) is required for Jev readings. Optional: `DEEPSEEK_API_KEY` (enables the `deepseek-flash` Musical Brief JSON layer for cultural region, emotion, scale, meter, and ambient cues; cached by photo hash, falls back cleanly to Jev-only when unset), `DEEPSEEK_MODEL` (default `deepseek-flash`), `DEEPSEEK_BASE_URL` (default `https://api.deepseek.com/v1`), `THAALAM_PROVIDER` (`jev` or `vegaml`, default model), `JEV_MODEL` (default `jev-latest`), `ALLOWED_ORIGINS` (CORS, default `*`), `VITE_API_URL` (frontend API base when the backend is on another origin). Never commit real keys.
 4. **Start locally:**
    ```sh
    TYPESAFE_API_KEY=... ./server/dev.sh        # API on http://127.0.0.1:8000
    npm --prefix web run dev                     # app on http://localhost:5180, proxies /api
    ```
    Use the Options menu (bottom right) to switch between the models the server reports in `/api/health`.
-5. **Checks:** `npm --prefix web run build` (TypeScript check plus Vite build). There are no automated tests yet.
+5. **Checks:** `npm test` (Node unit tests for Worker brief/cache and music/EXIF/catalog), `server/.venv/bin/python -m unittest -v server/test_app.py` (Python brief tests), and `npm --prefix web run build` (TypeScript check plus Vite build).
 6. **Logs:** the server logs its settings at startup (default model, available models, whether the Jev key is set, `ALLOWED_ORIGINS`), one line per reading (model, size, time, answers), and every rejected request or Jev failure with the reason. On Cloudflare the same events are logged as JSON objects (`analyze`, `analyze.rejected`, `jev.error`, `jev.unreachable`, `jev.bad_reply`, `room.connect`, `room.close`, `room.error`); see Workers Logs in the dashboard or `npx wrangler tail`. In the browser, failed model readings and a failed `/api/health` are logged to the console with a `[thaalam]` prefix.
 
 ### Deploy

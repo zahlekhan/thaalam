@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "scripts": {
     "build": "npm --prefix web run build",
+    "test": "node --test tests/worker.test.mjs tests/music.test.ts",
     "deploy": "npm run build && wrangler deploy",
     "dev:worker": "npm run build && wrangler dev"
   },
