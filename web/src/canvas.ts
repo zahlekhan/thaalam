@@ -1,6 +1,6 @@
 // What people do to cards: add, mute, delete (with undo). Everything goes through the shared doc.
 
-import { askModel, measurePixels, PhotoRejected, uploadPhoto, type ModelReading } from './reading'
+import { askModel, measurePixels, PhotoRejected, uploadPhoto, type ExifHints, type ModelReading } from './reading'
 import { CARD_H, CARD_W, describe, readingOf } from './CardShape'
 import { cards, doc, getName, pendingPhotos, photos, type CardData } from './room'
 import { toast } from './toast'
@@ -12,7 +12,8 @@ export async function addCard(
   src: string,
   model: ModelReading | null,
   at: { x: number; y: number },
-  modelName: string
+  modelName: string,
+  exif?: ExifHints | null
 ) {
   const id = crypto.randomUUID()
   // The photo stays local until the model clears it — peers see a
@@ -35,9 +36,11 @@ export async function addCard(
     const c = cards.get(id)
     if (c) cards.set(id, { ...c, ...patch })
   }
-  update({ pixels: JSON.stringify(await measurePixels(src)) })
+  const pixels = await measurePixels(src)
+  if (exif) pixels.exif = exif
+  update({ pixels: JSON.stringify(pixels) })
   try {
-    const m = model ?? (await askModel(src, modelName))
+    const m = model ?? (await askModel(src, modelName, exif))
     // Cleared — store it in R2 so rooms and the public gallery can link to it.
     photos.set(id, await uploadPhoto(src))
     pendingPhotos.delete(id)
@@ -96,12 +99,13 @@ export function removeCards(ids: string[]) {
 }
 
 // Every ready, unmuted card plays. Sorted so every device builds the same mix.
+// Passes each card's canvas center so music.ts can map x -> stereo pan and y -> filter/reverb depth.
 export function playingCards() {
   return Array.from(cards.values())
     .filter((c) => c.status === 'ready' && !c.muted)
     .sort((a, b) => a.id.localeCompare(b.id))
     .flatMap((c) => {
       const reading = readingOf(c)
-      return reading ? [{ id: c.id, reading }] : []
+      return reading ? [{ id: c.id, reading, pos: { x: c.x + CARD_W / 2, y: c.y + CARD_H / 2 } }] : []
     })
 }

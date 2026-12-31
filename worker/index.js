@@ -5,6 +5,7 @@
 import { routePartykitRequest, Server } from "partyserver";
 import { YServer } from "y-partyserver";
 import * as Y from "yjs";
+import { askDeepSeekBrief, parseExifHint } from "./brief.js";
 
 function galleryStub(env) {
   return env.Gallery.get(env.Gallery.idFromName("gallery"));
@@ -293,6 +294,7 @@ function health(env) {
     ok: true,
     default: "jev",
     models: env.TYPESAFE_API_KEY ? ["jev"] : [],
+    brief: !!(env.KADO_API_KEY || env.DEEPSEEK_API_KEY),
   });
 }
 
@@ -312,21 +314,25 @@ async function analyze(request, env, url) {
     console.warn({ event: "analyze.rejected", reason: "model unavailable", model, jevKey: !!env.TYPESAFE_API_KEY });
     return json({ detail: `${model} isn't available on this server` }, 400);
   }
-  let photo;
+  let form;
   try {
-    photo = (await request.formData()).get("photo");
+    form = await request.formData();
   } catch {
     return json({ detail: "Expected a multipart photo upload" }, 400);
   }
+  const photo = form.get("photo");
   if (!(photo instanceof File)) return json({ detail: "No photo in the upload" }, 400);
   if (photo.size > 15 * 1024 * 1024) {
     console.warn({ event: "analyze.rejected", reason: "too big", bytes: photo.size });
     return json({ detail: "Photo is too big" }, 413);
   }
+  const exifHint = parseExifHint(form.get("exif"));
 
   // The client already shrinks to JPEG <=512px (reading.ts shrink()), so the
   // bytes go straight to Jev — no server-side image step needed.
   const started = Date.now();
+  const buf = await photo.arrayBuffer();
+  const b64 = base64(buf);
   const ref = crypto.randomUUID();
   let r;
   try {
@@ -341,7 +347,7 @@ async function analyze(request, env, url) {
         model: env.JEV_MODEL || "jev-latest",
         state: { photo: ref },
         assets: {
-          [ref]: { type: "image", format: "jpg", data_base64: base64(await photo.arrayBuffer()) },
+          [ref]: { type: "image", format: "jpg", data_base64: b64 },
         },
         questions: JEV_QUESTIONS,
       }),
@@ -380,15 +386,19 @@ async function analyze(request, env, url) {
       },
     ])
   );
+  // Only ask DeepSeek for a Musical Brief after Jev clears safety.
+  const { brief, cached: briefCached } = await askDeepSeekBrief(buf, b64, exifHint, env);
   const ms = Date.now() - started;
   console.log({
     event: "analyze",
     model: "jev",
     bytes: photo.size,
     ms,
+    brief: brief ? `${brief.cultural_region}/${brief.emotion_primary}` : "none",
+    briefCached,
     ...Object.fromEntries(Object.entries(answers).map(([q, a]) => [q, a.choice])),
   });
-  return json({ model: "jev", ms, answers });
+  return json({ model: "jev", ms, answers, ...(brief ? { brief } : {}) });
 }
 
 async function uploadPhoto(request, env) {

@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExtern
 import { ReactFlow, ReactFlowProvider, applyNodeChanges, useReactFlow, type NodeChange } from '@xyflow/react'
 import qrcode from 'qrcode-generator'
 import { CARD_H, CARD_W, Card, describe, type CardNode } from './CardShape'
-import { API_URL, shrink, type ModelReading } from './reading'
+import { API_URL, extractExif, shrink, type ModelReading } from './reading'
 import { mixFor } from './music'
 import { play, startSound, stopSound } from './sound'
 import { addCard, playingCards, removeCards, toggleMute } from './canvas'
@@ -235,7 +235,9 @@ function Board() {
       if (files.length && !images.length) toast('Only photos can go on the fridge.', { tone: 'error' })
       for (const [i, file] of images.entries()) {
         const spot = at ? { x: at.x + i * 24, y: at.y + i * 24 } : landingSpot()
-        addCard(await shrink(file), null, spot, currentModel)
+        // Read coarse EXIF hints BEFORE shrink() re-encodes through <canvas> and strips metadata.
+        const [exif, shrunk] = await Promise.all([extractExif(file), shrink(file)])
+        addCard(shrunk, null, spot, currentModel, exif)
       }
     },
     [landingSpot]
