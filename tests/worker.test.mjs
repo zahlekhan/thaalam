@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateBrief, parseExifHint, photoHash, askDeepSeekBrief } from "../worker/brief.js";
+import { validateBrief, parseExifHint, photoHash, askDeepSeekBrief, resolveBriefProvider } from "../worker/brief.js";
 
 test("validateBrief accepts a valid Holi Musical Brief", () => {
   const brief = validateBrief({
@@ -156,4 +156,54 @@ test("askDeepSeekBrief cleanly falls back on DeepSeek HTTP error", async () => {
     async () => new Response("rate limited", { status: 429 })
   );
   assert.deepEqual(res, { brief: null, cached: false });
+});
+
+test("resolveBriefProvider supports KADO_API_KEY with https://api.kado.so/v1 and model kado", async () => {
+  assert.deepEqual(resolveBriefProvider({ KADO_API_KEY: "kado-key" }), {
+    provider: "kado",
+    apiKey: "kado-key",
+    baseUrl: "https://api.kado.so/v1",
+    model: "kado",
+  });
+  assert.equal(resolveBriefProvider({}), null);
+
+  let seenUrl = "";
+  let seenModel = "";
+  const res = await askDeepSeekBrief(
+    new Uint8Array([7, 7, 7]).buffer,
+    "BwcH",
+    null,
+    { KADO_API_KEY: "kado-key" },
+    async (url, init) => {
+      seenUrl = url;
+      seenModel = JSON.parse(init.body).model;
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  setting: "nightlife",
+                  cultural_region: "east_asian",
+                  musical_tradition: "Tokyo neon city pop",
+                  emotion_primary: "playful",
+                  time_of_day: "night",
+                  weather: "clear",
+                  suggested_scale: "dorian",
+                  meter_feel: "4/4_straight",
+                  energy_level: 4,
+                  space_depth: "room",
+                  ambient_cue: "none",
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }
+  );
+  assert.equal(seenUrl, "https://api.kado.so/v1/chat/completions");
+  assert.equal(seenModel, "kado");
+  assert.equal(res.brief?.cultural_region, "east_asian");
 });

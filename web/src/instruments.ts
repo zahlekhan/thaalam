@@ -228,6 +228,8 @@ export const INSTRUMENT_CATALOG: readonly CatalogEntry[] = [
   { name: 'gm_fx_atmosphere', label: 'Atmosphere', roles: ['texture'], regions: ['ambient_cinematic'], energy: [1, 3], textures: ['electronic', 'airy'] },
   { name: 'gm_string_ensemble_2', label: 'Cinema strings', roles: ['chords', 'texture'], regions: ['ambient_cinematic'], energy: [1, 4], textures: ['wooden', 'organic', 'airy'] },
   { name: 'sine', label: 'Sub bass', roles: ['bass'], regions: ['ambient_cinematic'], energy: [1, 3], textures: ['airy', 'electronic'] },
+  { name: 'gretsch', label: 'Soft brushes', hits: [2, 3], roles: ['percussion'], regions: ['ambient_cinematic', 'latin_caribbean'], energy: [1, 3], textures: ['airy', 'organic', 'wooden'] },
+  { name: 'kicklinn', label: 'Soft kick', hits: [0], roles: ['kick'], regions: ['ambient_cinematic'], energy: [1, 3], textures: ['airy', 'organic', 'electronic'] },
 ]
 
 const WEIGHT_INDEX = { heavy: 0, medium: 1, light: 2 } as const

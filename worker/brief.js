@@ -1,8 +1,30 @@
-// Optional deepseek-flash Musical Brief JSON layer: extracts cultural region, emotion,
+// Optional Kado / deepseek-flash Musical Brief JSON layer: extracts cultural region, emotion,
 // setting, scale, meter, and space depth, cached deterministically in R2 by photo hash.
 
+const DEFAULT_KADO_BASE_URL = "https://api.kado.so/v1";
+const DEFAULT_KADO_MODEL = "kado";
 const DEFAULT_DEEPSEEK_BASE_URL = "https://api.deepseek.com/v1";
 const DEFAULT_DEEPSEEK_MODEL = "deepseek-flash";
+
+export function resolveBriefProvider(env) {
+  if (env?.KADO_API_KEY) {
+    return {
+      provider: "kado",
+      apiKey: env.KADO_API_KEY,
+      baseUrl: (env.KADO_BASE_URL || DEFAULT_KADO_BASE_URL).replace(/\/$/, ""),
+      model: env.KADO_MODEL || DEFAULT_KADO_MODEL,
+    };
+  }
+  if (env?.DEEPSEEK_API_KEY) {
+    return {
+      provider: "deepseek",
+      apiKey: env.DEEPSEEK_API_KEY,
+      baseUrl: (env.DEEPSEEK_BASE_URL || DEFAULT_DEEPSEEK_BASE_URL).replace(/\/$/, ""),
+      model: env.DEEPSEEK_MODEL || DEFAULT_DEEPSEEK_MODEL,
+    };
+  }
+  return null;
+}
 
 // Strict allow-lists so every field compiles deterministically to valid Strudel output.
 const BRIEF_SETTINGS = new Set(["festival", "street", "indoor", "coast", "forest", "transit", "crowd", "nature", "nightlife"]);
@@ -70,7 +92,7 @@ Allowed values:
 - meter_feel: 4/4_straight | 4/4_swung | 3/4 | 6/8 | 7/8
 - energy_level: integer 1..5
 - space_depth: intimate | room | wide | cathedral
-- ambient_cue: none | rain | surf | birds | crowd`;
+- ambient_cue: none | rain | surf | birds | crowd (use "surf" for rivers/backwaters/coasts, "rain" for rain/wet scenes, "birds" for forests/gardens, "crowd" for festivals/markets, "none" otherwise)`;
 
 export function validateBrief(raw) {
   if (!raw || typeof raw !== "object") return null;
@@ -140,9 +162,9 @@ export async function photoHash(buf, exifHint, modelTag = "") {
 }
 
 export async function askDeepSeekBrief(buf, b64, exifHint, env, fetchImpl = fetch) {
-  if (!env?.DEEPSEEK_API_KEY) return { brief: null, cached: false };
-  const baseUrl = (env.DEEPSEEK_BASE_URL || DEFAULT_DEEPSEEK_BASE_URL).replace(/\/$/, "");
-  const model = env.DEEPSEEK_MODEL || DEFAULT_DEEPSEEK_MODEL;
+  const cfg = resolveBriefProvider(env);
+  if (!cfg) return { brief: null, cached: false };
+  const { apiKey, baseUrl, model } = cfg;
   const hash = await photoHash(buf, exifHint, `${baseUrl}#${model}`);
   const cacheKey = `briefs/${hash}.json`;
 
@@ -159,14 +181,14 @@ export async function askDeepSeekBrief(buf, b64, exifHint, env, fetchImpl = fetc
   }
 
   const userText = exifHint
-    ? `Analyze this photo and return the Musical Brief JSON. Coarse EXIF hints (privacy-safe): ${JSON.stringify(exifHint)}`
-    : "Analyze this photo and return the Musical Brief JSON.";
+    ? `[photo:${hash.slice(0, 12)}] Analyze this photo and return the Musical Brief JSON. Coarse EXIF hints (privacy-safe): ${JSON.stringify(exifHint)}`
+    : `[photo:${hash.slice(0, 12)}] Analyze this photo and return the Musical Brief JSON.`;
 
   try {
     const res = await fetchImpl(`${baseUrl}/chat/completions`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${env.DEEPSEEK_API_KEY}`,
+        Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({

@@ -68,7 +68,7 @@ The app never asks for prose — it asks a fixed set of closed questions (mood, 
    python3 -m venv server/.venv-lite && server/.venv-lite/bin/pip install -r server/requirements.txt
    ```
    Optional: install `vegaml` into `server/.venv` to use the local model. `server/dev.sh` uses `.venv` when vegaml is installed there, otherwise `.venv-lite`.
-3. **Environment:** `TYPESAFE_API_KEY` (Jev) is required for Jev readings. Optional: `DEEPSEEK_API_KEY` (enables the `deepseek-flash` Musical Brief JSON layer for cultural region, emotion, scale, meter, and ambient cues; cached by photo hash, falls back cleanly to Jev-only when unset), `DEEPSEEK_MODEL` (default `deepseek-flash`), `DEEPSEEK_BASE_URL` (default `https://api.deepseek.com/v1`), `THAALAM_PROVIDER` (`jev` or `vegaml`, default model), `JEV_MODEL` (default `jev-latest`), `ALLOWED_ORIGINS` (CORS, default `*`), `VITE_API_URL` (frontend API base when the backend is on another origin). Never commit real keys.
+3. **Environment:** `TYPESAFE_API_KEY` (Jev) is required for Jev readings. Optional: `KADO_API_KEY` (enables the Musical Brief JSON layer via `https://api.kado.so/v1` with `model="kado"`, overrideable via `KADO_BASE_URL`/`KADO_MODEL`) or `DEEPSEEK_API_KEY` (`deepseek-flash` via `https://api.deepseek.com/v1`, overrideable via `DEEPSEEK_BASE_URL`/`DEEPSEEK_MODEL`) — cached by photo hash, falling back cleanly to Jev-only when neither key is set; `THAALAM_PROVIDER` (`jev` or `vegaml`, default model), `JEV_MODEL` (default `jev-latest`), `ALLOWED_ORIGINS` (CORS, default `*`), `VITE_API_URL` (frontend API base when the backend is on another origin). Never commit real keys.
 4. **Start locally:**
    ```sh
    TYPESAFE_API_KEY=... ./server/dev.sh        # API on http://127.0.0.1:8000

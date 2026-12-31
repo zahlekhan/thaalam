@@ -67,12 +67,22 @@ class MusicalBriefTests(unittest.TestCase):
 
     def test_ask_deepseek_brief_fallback_when_key_missing(self):
         with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("KADO_API_KEY", None)
             os.environ.pop("DEEPSEEK_API_KEY", None)
             with patch.object(server_app.httpx, "post") as mock_post:
                 brief, cached = server_app.ask_deepseek_brief(b"fake-jpg")
                 self.assertIsNone(brief)
                 self.assertFalse(cached)
                 mock_post.assert_not_called()
+
+    def test_resolve_brief_provider_supports_kado(self):
+        with patch.dict(os.environ, {"KADO_API_KEY": "kado-test"}, clear=False):
+            os.environ.pop("KADO_BASE_URL", None)
+            os.environ.pop("KADO_MODEL", None)
+            self.assertEqual(
+                server_app.resolve_brief_provider(),
+                ("kado-test", "https://api.kado.so/v1", "kado"),
+            )
 
     def test_ask_deepseek_brief_caches_by_photo_hash(self):
         fake_resp = MagicMock(status_code=200)

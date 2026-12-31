@@ -26,8 +26,29 @@ log = logging.getLogger("thaalam")
 PROVIDER = os.environ.get("THAALAM_PROVIDER", "jev")  # default model
 JEV_URL = "https://api.typesafe.ai/v1/systemone"
 JEV_MODEL = os.environ.get("JEV_MODEL", "jev-latest")
+DEFAULT_KADO_BASE_URL = "https://api.kado.so/v1"
+DEFAULT_KADO_MODEL = "kado"
 DEFAULT_DEEPSEEK_BASE_URL = "https://api.deepseek.com/v1"
 DEFAULT_DEEPSEEK_MODEL = "deepseek-flash"
+
+
+def resolve_brief_provider() -> tuple[str, str, str] | None:
+    """Return (api_key, base_url, model) for Kado or DeepSeek, or None if unconfigured."""
+    kado_key = os.environ.get("KADO_API_KEY")
+    if kado_key:
+        return (
+            kado_key,
+            os.environ.get("KADO_BASE_URL", DEFAULT_KADO_BASE_URL).rstrip("/"),
+            os.environ.get("KADO_MODEL", DEFAULT_KADO_MODEL),
+        )
+    ds_key = os.environ.get("DEEPSEEK_API_KEY")
+    if ds_key:
+        return (
+            ds_key,
+            os.environ.get("DEEPSEEK_BASE_URL", DEFAULT_DEEPSEEK_BASE_URL).rstrip("/"),
+            os.environ.get("DEEPSEEK_MODEL", DEFAULT_DEEPSEEK_MODEL),
+        )
+    return None
 
 BRIEF_SETTINGS = {"festival", "street", "indoor", "coast", "forest", "transit", "crowd", "nature", "nightlife"}
 BRIEF_REGIONS = {
@@ -94,7 +115,7 @@ Allowed values:
 - meter_feel: 4/4_straight | 4/4_swung | 3/4 | 6/8 | 7/8
 - energy_level: integer 1..5
 - space_depth: intimate | room | wide | cathedral
-- ambient_cue: none | rain | surf | birds | crowd"""
+- ambient_cue: none | rain | surf | birds | crowd (use "surf" for rivers/backwaters/coasts, "rain" for rain/wet scenes, "birds" for forests/gardens, "crowd" for festivals/markets, "none" otherwise)"""
 
 _BRIEF_CACHE: dict[str, dict] = {}
 _BRIEF_CACHE_MAX = 512
@@ -164,20 +185,19 @@ def photo_hash(jpeg_bytes: bytes, exif_hint: dict | None = None, model_tag: str 
 
 
 def ask_deepseek_brief(jpeg_bytes: bytes, exif_hint: dict | None = None) -> tuple[dict | None, bool]:
-    key = os.environ.get("DEEPSEEK_API_KEY")
-    if not key:
+    cfg = resolve_brief_provider()
+    if not cfg:
         return None, False
-    base_url = os.environ.get("DEEPSEEK_BASE_URL", DEFAULT_DEEPSEEK_BASE_URL).rstrip("/")
-    model = os.environ.get("DEEPSEEK_MODEL", DEFAULT_DEEPSEEK_MODEL)
+    key, base_url, model = cfg
     digest = photo_hash(jpeg_bytes, exif_hint, f"{base_url}#{model}")
     if digest in _BRIEF_CACHE:
         return _BRIEF_CACHE[digest], True
 
     b64 = base64.b64encode(jpeg_bytes).decode()
     user_text = (
-        f"Analyze this photo and return the Musical Brief JSON. Coarse EXIF hints (privacy-safe): {json.dumps(exif_hint)}"
+        f"[photo:{digest[:12]}] Analyze this photo and return the Musical Brief JSON. Coarse EXIF hints (privacy-safe): {json.dumps(exif_hint)}"
         if exif_hint
-        else "Analyze this photo and return the Musical Brief JSON."
+        else f"[photo:{digest[:12]}] Analyze this photo and return the Musical Brief JSON."
     )
     try:
         r = httpx.post(
@@ -476,7 +496,7 @@ def warm_up():
         PROVIDER,
         available(),
         "set" if os.environ.get("TYPESAFE_API_KEY") else "missing",
-        "set" if os.environ.get("DEEPSEEK_API_KEY") else "missing",
+        "set" if (os.environ.get("KADO_API_KEY") or os.environ.get("DEEPSEEK_API_KEY")) else "missing",
         os.environ.get("ALLOWED_ORIGINS", "*"),
     )
     if PROVIDER == "vegaml" or os.environ.get("THAALAM_WARM_VEGAML"):
@@ -485,7 +505,7 @@ def warm_up():
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "default": PROVIDER, "models": available(), "brief": bool(os.environ.get("DEEPSEEK_API_KEY"))}
+    return {"ok": True, "default": PROVIDER, "models": available(), "brief": bool(resolve_brief_provider())}
 
 
 @app.post("/api/analyze")

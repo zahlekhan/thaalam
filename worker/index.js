@@ -294,7 +294,7 @@ function health(env) {
     ok: true,
     default: "jev",
     models: env.TYPESAFE_API_KEY ? ["jev"] : [],
-    brief: !!env.DEEPSEEK_API_KEY,
+    brief: !!(env.KADO_API_KEY || env.DEEPSEEK_API_KEY),
   });
 }
 
