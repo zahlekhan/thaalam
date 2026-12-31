@@ -5,6 +5,7 @@ const DEFAULT_KADO_BASE_URL = "https://api.kado.so/v1";
 const DEFAULT_KADO_MODEL = "kado";
 const DEFAULT_DEEPSEEK_BASE_URL = "https://api.deepseek.com/v1";
 const DEFAULT_DEEPSEEK_MODEL = "deepseek-flash";
+const BRIEF_PROMPT_VERSION = "v2";
 
 export function resolveBriefProvider(env) {
   if (env?.KADO_API_KEY) {
@@ -165,7 +166,7 @@ export async function askDeepSeekBrief(buf, b64, exifHint, env, fetchImpl = fetc
   const cfg = resolveBriefProvider(env);
   if (!cfg) return { brief: null, cached: false };
   const { apiKey, baseUrl, model } = cfg;
-  const hash = await photoHash(buf, exifHint, `${baseUrl}#${model}`);
+  const hash = await photoHash(buf, exifHint, `${baseUrl}#${model}#${BRIEF_PROMPT_VERSION}`);
   const cacheKey = `briefs/${hash}.json`;
 
   if (env.PHOTOS?.get) {

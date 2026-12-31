@@ -30,6 +30,7 @@ DEFAULT_KADO_BASE_URL = "https://api.kado.so/v1"
 DEFAULT_KADO_MODEL = "kado"
 DEFAULT_DEEPSEEK_BASE_URL = "https://api.deepseek.com/v1"
 DEFAULT_DEEPSEEK_MODEL = "deepseek-flash"
+BRIEF_PROMPT_VERSION = "v2"
 
 
 def resolve_brief_provider() -> tuple[str, str, str] | None:
@@ -189,7 +190,7 @@ def ask_deepseek_brief(jpeg_bytes: bytes, exif_hint: dict | None = None) -> tupl
     if not cfg:
         return None, False
     key, base_url, model = cfg
-    digest = photo_hash(jpeg_bytes, exif_hint, f"{base_url}#{model}")
+    digest = photo_hash(jpeg_bytes, exif_hint, f"{base_url}#{model}#{BRIEF_PROMPT_VERSION}")
     if digest in _BRIEF_CACHE:
         return _BRIEF_CACHE[digest], True
 
